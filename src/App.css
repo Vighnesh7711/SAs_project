@@ -1,0 +1,5 @@
+.card-img-top {
+  margin-bottom: 0 !important;
+  display: block;
+  background-color: #212529; /* same as navbar */
+}
