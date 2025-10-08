@@ -1,12 +1,37 @@
-# React + Vite
+# SRMS - Frontend (Vite) and Backend (Express + MongoDB)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This project now has a separate backend under `server/` using Express and MongoDB (Mongoose). The frontend is a Vite + React app in the root `src/` directory.
 
-Currently, two official plugins are available:
+## Backend setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+1. Create `server/.env` with your values:
+   - `PORT=5000`
+   - `NODE_ENV=development`
+   - `MONGODB_URI=<your mongodb uri>`
+   - `ALLOWED_ORIGINS=http://localhost:5173`
 
-## Expanding the ESLint configuration
+2. Install and run the backend:
+```bash
+cd server
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+3. Health check:
+```bash
+curl http://localhost:5000/api/health
+```
+
+## Frontend setup
+
+1. Install and run the frontend (project root):
+```bash
+npm install
+npm run dev
+```
+
+2. During development, the frontend proxies `/api/*` to `http://localhost:5000` (see `vite.config.js`). Optionally set `VITE_API_BASE_URL` in a root `.env` to override the base URL.
+
+## Providing MongoDB credentials
+
+When ready, provide your MongoDB connection string and place it in `server/.env` as `MONGODB_URI`.

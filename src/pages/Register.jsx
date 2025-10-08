@@ -1,29 +1,87 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { authService } from "../services/api";
+import { toast } from 'react-toastify';
 
 function Register() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
-    fullname: "",
-    username: "",
+    name: "",
     email: "",
     password: "",
     confirmPassword: "",
-    role: "user", // default role
+    role: "student", // default role
+    rollNumber: "",
+    className: "",
+    section: "",
+    employeeId: "",
   });
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate form
     if (form.password !== form.confirmPassword) {
-      alert("Passwords do not match!");
+      toast.error("Passwords do not match!");
       return;
     }
-    alert(
-      `Registered as: ${form.role}\nFull Name: ${form.fullname}\nEmail: ${form.email}`
-    );
-    // 👉 Later, send this form data (including role) to backend or local storage
+    
+    if (form.password.length < 6) {
+      toast.error("Password must be at least 6 characters long");
+      return;
+    }
+    
+    // Validate role-specific fields
+    if (form.role === 'student') {
+      if (!form.rollNumber || !form.className) {
+        toast.error("Roll number and class are required for student registration");
+        return;
+      }
+    } else if (form.role === 'teacher') {
+      if (!form.employeeId) {
+        toast.error("Employee ID is required for teacher registration");
+        return;
+      }
+    }
+    
+    setLoading(true);
+    
+    try {
+      // Prepare data for registration
+      const userData = {
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        role: form.role
+      };
+      
+      // Add role-specific fields
+      if (form.role === 'student') {
+        userData.rollNumber = form.rollNumber;
+        userData.className = form.className;
+        userData.section = form.section;
+      } else if (form.role === 'teacher') {
+        userData.employeeId = form.employeeId;
+      }
+      
+      // Send registration request to backend
+      const response = await authService.register(userData);
+      
+      toast.success("Registration successful! Please log in.");
+      navigate("/login");
+    } catch (error) {
+      console.error("Registration error:", error);
+      // Properly handle the error object
+      const errorMessage = error.response?.data?.message || error.message || "Registration failed. Please try again.";
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -46,14 +104,14 @@ function Register() {
     <form onSubmit={handleSubmit}>
       {/* Full Name */}
       <div className="mb-2">
-        <label htmlFor="fullname" className="form-label fw-bold">
+        <label htmlFor="name" className="form-label fw-bold">
           Full Name
         </label>
         <input
           type="text"
-          id="fullname"
-          name="fullname"
-          value={form.fullname}
+          id="name"
+          name="name"
+          value={form.name}
           onChange={handleChange}
           className="form-control"
           placeholder="Enter full name"
@@ -61,21 +119,22 @@ function Register() {
         />
       </div>
 
-      {/* Username */}
+      {/* Role Selection */}
       <div className="mb-2">
-        <label htmlFor="username" className="form-label fw-bold">
-          Username
+        <label htmlFor="role" className="form-label fw-bold">
+          Register as
         </label>
-        <input
-          type="text"
-          id="username"
-          name="username"
-          value={form.username}
+        <select
+          id="role"
+          name="role"
+          value={form.role}
           onChange={handleChange}
-          className="form-control"
-          placeholder="Choose a username"
+          className="form-select"
           required
-        />
+        >
+          <option value="student">Student</option>
+          <option value="teacher">Teacher</option>
+        </select>
       </div>
 
       {/* Email */}
@@ -129,27 +188,95 @@ function Register() {
         />
       </div>
 
-      {/* Role Selection */}
-      <div className="mb-2">
-        <label htmlFor="role" className="form-label fw-bold">
-          Register As
-        </label>
-        <select
-          id="role"
-          name="role"
-          value={form.role}
-          onChange={handleChange}
-          className="form-select"
-        >
-          <option value="user">User</option>
-          <option value="admin">Admin</option>
-        </select>
-      </div>
+      {/* Role-specific fields */}
+      {form.role === 'student' && (
+        <>
+          {/* Roll Number */}
+          <div className="mb-2">
+            <label htmlFor="rollNumber" className="form-label fw-bold">
+              Roll Number
+            </label>
+            <input
+              type="text"
+              id="rollNumber"
+              name="rollNumber"
+              value={form.rollNumber}
+              onChange={handleChange}
+              className="form-control"
+              placeholder="Enter roll number"
+              required
+            />
+          </div>
+
+          {/* Class */}
+          <div className="mb-2">
+            <label htmlFor="className" className="form-label fw-bold">
+              Class
+            </label>
+            <input
+              type="text"
+              id="className"
+              name="className"
+              value={form.className}
+              onChange={handleChange}
+              className="form-control"
+              placeholder="Enter class (e.g. 10th, 12th)"
+              required
+            />
+          </div>
+
+          {/* Section */}
+          <div className="mb-2">
+            <label htmlFor="section" className="form-label fw-bold">
+              Section
+            </label>
+            <input
+              type="text"
+              id="section"
+              name="section"
+              value={form.section}
+              onChange={handleChange}
+              className="form-control"
+              placeholder="Enter section (optional)"
+            />
+          </div>
+        </>
+      )}
+
+      {form.role === 'teacher' && (
+        <>
+          {/* Employee ID */}
+          <div className="mb-2">
+            <label htmlFor="employeeId" className="form-label fw-bold">
+              Employee ID
+            </label>
+            <input
+              type="text"
+              id="employeeId"
+              name="employeeId"
+              value={form.employeeId}
+              onChange={handleChange}
+              className="form-control"
+              placeholder="Enter employee ID"
+              required
+            />
+          </div>
+        </>
+      )}
 
       {/* Register Button */}
       <div className="d-grid mt-2">
-        <button type="submit" className="btn btn-success fw-bold">
-          Register
+        <button 
+          type="submit" 
+          className="btn btn-success fw-bold" 
+          disabled={loading}
+        >
+          {loading ? (
+            <>
+              <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+              Registering...
+            </>
+          ) : 'Register'}
         </button>
       </div>
     </form>

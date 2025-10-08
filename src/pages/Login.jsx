@@ -4,7 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { toast } from 'react-toastify';
 
 function Login() {
-  const [form, setForm] = useState({ username: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
@@ -41,7 +41,7 @@ function Login() {
     setLoading(true);
 
     try {
-      const result = await login(form.username, form.password);
+      const result = await login(form.email, form.password);
       
       if (result.success) {
         toast.success(`Welcome back, ${result.user.name}!`);
@@ -91,14 +91,14 @@ function Login() {
           >
             <h3 className="text-center text-primary mb-4" style={{ fontSize: "2rem" }}>Login</h3>
             <form onSubmit={handleSubmit}>
-              {/* username */}
+              {/* email */}
               <div className="mb-4">
-                <label htmlFor="username" className="form-label fw-bold" style={{ fontSize: "1.1rem" }}>Username</label>
+                <label htmlFor="email" className="form-label fw-bold" style={{ fontSize: "1.1rem" }}>Email</label>
                 <input
-                  type="text"
-                  id="username"
-                  name="username"
-                  value={form.username}
+                  type="email"
+                  id="email"
+                  name="email"
+                  value={form.email}
                   onChange={handleChange}
                   className="form-control form-control-lg"
                   placeholder="Enter username"

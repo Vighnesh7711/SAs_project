@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { authService } from '../services/api';
 
 const AuthContext = createContext();
 
@@ -13,56 +14,115 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Mock data for demonstration - in real app, this would come from API
-  const mockUsers = [
-    { id: 1, username: 'admin', password: 'admin123', role: 'admin', name: 'Admin User', email: 'admin@school.com' },
-    { id: 2, username: 'teacher1', password: 'teacher123', role: 'teacher', name: 'John Smith', email: 'john@school.com', subjects: ['Mathematics', 'Physics'] },
-    { id: 3, username: 'student1', password: 'student123', role: 'student', name: 'Alice Johnson', email: 'alice@school.com', studentId: 'STU001', class: 'Grade 10A' },
-    { id: 4, username: 'teacher2', password: 'teacher123', role: 'teacher', name: 'Sarah Wilson', email: 'sarah@school.com', subjects: ['English', 'History'] },
-    { id: 5, username: 'student2', password: 'student123', role: 'student', name: 'Bob Brown', email: 'bob@school.com', studentId: 'STU002', class: 'Grade 10B' }
-  ];
-
-  useEffect(() => {
-    // Check if user is logged in from localStorage
-    const savedUser = localStorage.getItem('user');
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
-    setLoading(false);
-  }, []);
-
-  const login = async (username, password) => {
-    setLoading(true);
-    
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const foundUser = mockUsers.find(u => u.username === username && u.password === password);
-    
-    if (foundUser) {
-      const userData = { ...foundUser };
-      delete userData.password; // Don't store password
-      setUser(userData);
-      localStorage.setItem('user', JSON.stringify(userData));
-      setLoading(false);
-      return { success: true, user: userData };
-    } else {
-      setLoading(false);
-      return { success: false, message: 'Invalid credentials' };
+  // Function to refresh the token
+  const refreshAuthToken = async () => {
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) return false;
+      
+      const response = await authService.refreshToken(refreshToken);
+      if (response.token) {
+        localStorage.setItem('token', response.token);
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error("Token refresh error:", err);
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+      return false;
     }
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('user');
+  useEffect(() => {
+    // Check if user is logged in from localStorage and validate with backend
+    const checkAuthStatus = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (token) {
+          try {
+            // If we have a token, try to get the current user from the backend
+            const userData = await authService.getCurrentUser();
+            setUser(userData);
+          } catch (err) {
+            // If token is invalid, try to refresh it
+            const refreshed = await refreshAuthToken();
+            if (refreshed) {
+              // Try again with the new token
+              const userData = await authService.getCurrentUser();
+              setUser(userData);
+            } else {
+              // If refresh fails, clear everything
+              localStorage.removeItem('token');
+              localStorage.removeItem('refreshToken');
+              setUser(null);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Auth validation error:", err);
+        // If all fails, clear tokens
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    checkAuthStatus();
+  }, []);
+
+  const login = async (email, password) => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const response = await authService.login({ email, password });
+      
+      if (response.token) {
+        localStorage.setItem('token', response.token);
+        
+        // Store refresh token if available
+        if (response.refreshToken) {
+          localStorage.setItem('refreshToken', response.refreshToken);
+        }
+        
+        setUser(response.user);
+        return { success: true, user: response.user };
+      } else {
+        throw new Error(response.message || 'Login failed');
+      }
+    } catch (err) {
+      setError(err.message || 'Authentication failed');
+      return { success: false, message: err.message || 'Invalid credentials' };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await authService.logout();
+    } catch (err) {
+      console.error("Logout error:", err);
+    } finally {
+      // Even if the server logout fails, clear local state
+      setUser(null);
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+    }
   };
 
   const resetPassword = async (email) => {
-    // Simulate password reset
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    const userExists = mockUsers.find(u => u.email === email);
-    return { success: !!userExists, message: userExists ? 'Password reset email sent' : 'Email not found' };
+    try {
+      const response = await authService.resetPassword({ email });
+      return { success: true, message: 'Password reset email sent' };
+    } catch (err) {
+      return { success: false, message: err.message || 'Password reset failed' };
+    }
   };
 
   const value = {

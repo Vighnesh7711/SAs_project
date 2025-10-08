@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { studentService, resultService, subjectService } from '../services/api';
 
 const DataContext = createContext();
 
@@ -19,13 +20,40 @@ export const DataProvider = ({ children }) => {
   const [classes, setClasses] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [activityLogs, setActivityLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Mock data initialization
+  // Fetch data from MongoDB backend
   useEffect(() => {
-    // Initialize with sample data
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch students
+        const studentsData = await studentService.getAll();
+        setStudents(studentsData);
+        
+        // Fetch subjects
+        const subjectsData = await subjectService.getAll();
+        setSubjects(subjectsData);
+        
+        // Fetch results
+        const resultsData = await resultService.getAll();
+        setResults(resultsData);
+        
+        setLoading(false);
+      } catch (err) {
+        console.error("Error fetching data:", err);
+        setError("Failed to load data from server. Please try again later.");
+        setLoading(false);
+      }
+    };
+    
+    fetchData();
+    // Fallback mock data in case API fails
     const initialStudents = [
       {
-        id: 1,
+        _id: '1',
         studentId: 'STU001',
         name: 'Alice Johnson',
         email: 'alice@school.com',
