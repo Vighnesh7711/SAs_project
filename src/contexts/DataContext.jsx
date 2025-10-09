@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { studentService, resultService, subjectService } from '../services/api';
+import { studentService, resultService, subjectService, teacherService } from '../services/api';
 
 const DataContext = createContext();
 
@@ -36,6 +36,14 @@ export const DataProvider = ({ children }) => {
         // Fetch subjects
         const subjectsData = await subjectService.getAll();
         setSubjects(subjectsData);
+        // Fetch teachers
+        try {
+          const teachersData = await teacherService.getAll();
+          setTeachers(teachersData);
+        } catch (tErr) {
+          // Keep going - we'll fall back to mock teachers below
+          console.warn('Failed to load teachers from API, using local fallback', tErr.message || tErr);
+        }
         
         // Fetch results
         const resultsData = await resultService.getAll();
@@ -253,8 +261,9 @@ export const DataProvider = ({ children }) => {
       }
     ];
 
-    setStudents(initialStudents);
-    setTeachers(initialTeachers);
+  setStudents(initialStudents);
+  // Only apply fallback teachers if teachers list is still empty
+  setTeachers((prev) => (prev && prev.length > 0 ? prev : initialTeachers));
     setSubjects(initialSubjects);
     setClasses(initialClasses);
     setResults(initialResults);

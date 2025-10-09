@@ -90,5 +90,11 @@ export const subjectService = {
   delete: (id) => api.delete(`/subjects/${id}`)
 };
 
+// Teachers
+export const teacherService = {
+  getAll: () => api.get('/teachers'),
+  getById: (id) => api.get(`/teachers/${id}`),
+};
+
 
 

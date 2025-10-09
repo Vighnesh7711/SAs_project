@@ -9,6 +9,7 @@ import { authRouter } from './routes/auth.js';
 import { studentsRouter } from './routes/students.js';
 import { resultsRouter } from './routes/results.js';
 import { subjectsRouter } from './routes/subjects.js';
+import { teachersRouter } from './routes/teachers.js';
 import { profilesRouter } from './routes/profiles.js';
 
 async function bootstrap() {
@@ -51,6 +52,7 @@ async function bootstrap() {
   app.use('/api/students', studentsRouter);
   app.use('/api/results', resultsRouter);
   app.use('/api/subjects', subjectsRouter);
+  app.use('/api/teachers', teachersRouter);
   app.use('/api/profiles', profilesRouter);
 
   // Not found handler
