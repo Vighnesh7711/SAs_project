@@ -28,27 +28,37 @@ export const DataProvider = ({ children }) => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        
-        // Fetch students
-        const studentsData = await studentService.getAll();
-        setStudents(studentsData);
-        
-        // Fetch subjects
-        const subjectsData = await subjectService.getAll();
-        setSubjects(subjectsData);
-        // Fetch teachers
-        try {
-          const teachersData = await teacherService.getAll();
-          setTeachers(teachersData);
-        } catch (tErr) {
-          // Keep going - we'll fall back to mock teachers below
-          console.warn('Failed to load teachers from API, using local fallback', tErr.message || tErr);
-        }
-        
-        // Fetch results
-        const resultsData = await resultService.getAll();
-        setResults(resultsData);
-        
+        // Fetch students and normalize for UI
+        const studentsResponse = await studentService.getAll();
+        const normalizedStudents = (studentsResponse || []).map((s) => ({
+          id: s._id || s.id,
+          studentId: s.studentId || s.rollNumber || '',
+          name: s.user?.name || s.name || '',
+          email: s.user?.email || s.email || '',
+          class: s.className || s.class || '',
+          rollNumber: s.rollNumber || '',
+          isActive: s.isActive !== false,
+          createdAt: s.createdAt || undefined,
+        }));
+        setStudents(normalizedStudents);
+
+        // Derive classes from students
+        const classSet = new Set(normalizedStudents.map((s) => s.class).filter(Boolean));
+        const derivedClasses = Array.from(classSet).map((name) => ({ id: name, name }));
+        setClasses(derivedClasses);
+
+        // Fetch subjects (pass-through)
+        const subjectsResponse = await subjectService.getAll();
+        setSubjects(subjectsResponse || []);
+
+        // Fetch teachers (already mapped in API route)
+        const teachersResponse = await teacherService.getAll();
+        setTeachers(teachersResponse || []);
+
+        // Fetch results (pass-through)
+        const resultsResponse = await resultService.getAll();
+        setResults(resultsResponse || []);
+
         setLoading(false);
       } catch (err) {
         console.error("Error fetching data:", err);
@@ -58,299 +68,110 @@ export const DataProvider = ({ children }) => {
     };
     
     fetchData();
-    // Fallback mock data in case API fails
-    const initialStudents = [
-      {
-        _id: '1',
-        studentId: 'STU001',
-        name: 'Alice Johnson',
-        email: 'alice@school.com',
-        class: 'Grade 10A',
-        rollNumber: '001',
-        dateOfBirth: '2005-03-15',
-        phone: '+1234567890',
-        address: '123 Main St, City',
-        parentName: 'John Johnson',
-        parentPhone: '+1234567891',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        studentId: 'STU002',
-        name: 'Bob Brown',
-        email: 'bob@school.com',
-        class: 'Grade 10B',
-        rollNumber: '002',
-        dateOfBirth: '2005-07-22',
-        phone: '+1234567892',
-        address: '456 Oak Ave, City',
-        parentName: 'Jane Brown',
-        parentPhone: '+1234567893',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 3,
-        studentId: 'STU003',
-        name: 'Charlie Davis',
-        email: 'charlie@school.com',
-        class: 'Grade 10A',
-        rollNumber: '003',
-        dateOfBirth: '2005-11-08',
-        phone: '+1234567894',
-        address: '789 Pine St, City',
-        parentName: 'Mike Davis',
-        parentPhone: '+1234567895',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    const initialTeachers = [
-      {
-        id: 1,
-        teacherId: 'TCH001',
-        name: 'John Smith',
-        email: 'john@school.com',
-        phone: '+1234567800',
-        address: '100 Teacher St, City',
-        subjects: ['Mathematics', 'Physics'],
-        classes: ['Grade 10A', 'Grade 10B'],
-        qualification: 'M.Sc Mathematics',
-        experience: '5 years',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        teacherId: 'TCH002',
-        name: 'Sarah Wilson',
-        email: 'sarah@school.com',
-        phone: '+1234567801',
-        address: '200 Teacher Ave, City',
-        subjects: ['English', 'History'],
-        classes: ['Grade 10A', 'Grade 10B'],
-        qualification: 'M.A English Literature',
-        experience: '7 years',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 3,
-        teacherId: 'TCH003',
-        name: 'Mike Johnson',
-        email: 'mike@school.com',
-        phone: '+1234567802',
-        address: '300 Teacher Blvd, City',
-        subjects: ['Chemistry', 'Biology'],
-        classes: ['Grade 10A', 'Grade 10B'],
-        qualification: 'M.Sc Chemistry',
-        experience: '4 years',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    const initialSubjects = [
-      {
-        id: 1,
-        subjectCode: 'MATH101',
-        name: 'Mathematics',
-        description: 'Advanced Mathematics',
-        credits: 4,
-        teacherId: 1,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        subjectCode: 'PHY101',
-        name: 'Physics',
-        description: 'Physics Fundamentals',
-        credits: 3,
-        teacherId: 1,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 3,
-        subjectCode: 'ENG101',
-        name: 'English',
-        description: 'English Literature',
-        credits: 3,
-        teacherId: 2,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 4,
-        subjectCode: 'HIST101',
-        name: 'History',
-        description: 'World History',
-        credits: 2,
-        teacherId: 2,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 5,
-        subjectCode: 'CHEM101',
-        name: 'Chemistry',
-        description: 'General Chemistry',
-        credits: 3,
-        teacherId: 3,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    const initialClasses = [
-      { id: 1, name: 'Grade 10A', description: 'Grade 10 Section A', capacity: 30 },
-      { id: 2, name: 'Grade 10B', description: 'Grade 10 Section B', capacity: 30 },
-      { id: 3, name: 'Grade 11A', description: 'Grade 11 Section A', capacity: 30 },
-      { id: 4, name: 'Grade 11B', description: 'Grade 11 Section B', capacity: 30 }
-    ];
-
-    const initialResults = [
-      {
-        id: 1,
-        studentId: 1,
-        subjectId: 1,
-        examType: 'Midterm',
-        marksObtained: 85,
-        maxMarks: 100,
-        grade: 'A',
-        semester: 'Fall 2024',
-        isPublished: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        studentId: 1,
-        subjectId: 2,
-        examType: 'Midterm',
-        marksObtained: 78,
-        maxMarks: 100,
-        grade: 'B+',
-        semester: 'Fall 2024',
-        isPublished: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 3,
-        studentId: 2,
-        subjectId: 1,
-        examType: 'Midterm',
-        marksObtained: 92,
-        maxMarks: 100,
-        grade: 'A+',
-        semester: 'Fall 2024',
-        isPublished: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-  setStudents(initialStudents);
-  // Only apply fallback teachers if teachers list is still empty
-  setTeachers((prev) => (prev && prev.length > 0 ? prev : initialTeachers));
-    setSubjects(initialSubjects);
-    setClasses(initialClasses);
-    setResults(initialResults);
   }, []);
 
+  // Helpers to refresh from backend after mutations
+  const refreshStudents = async () => {
+    const studentsResponse = await studentService.getAll();
+    const normalizedStudents = (studentsResponse || []).map((s) => ({
+      id: s._id || s.id,
+      studentId: s.studentId || s.rollNumber || '',
+      name: s.user?.name || s.name || '',
+      email: s.user?.email || s.email || '',
+      class: s.className || s.class || '',
+      rollNumber: s.rollNumber || '',
+      isActive: s.isActive !== false,
+      createdAt: s.createdAt || undefined,
+    }));
+    setStudents(normalizedStudents);
+    const classSet = new Set(normalizedStudents.map((s) => s.class).filter(Boolean));
+    const derivedClasses = Array.from(classSet).map((name) => ({ id: name, name }));
+    setClasses(derivedClasses);
+  };
+
+  const refreshSubjects = async () => {
+    const subjectsResponse = await subjectService.getAll();
+    setSubjects(subjectsResponse || []);
+  };
+
   // Student CRUD operations
-  const addStudent = (studentData) => {
-    const newStudent = {
-      ...studentData,
-      id: Date.now(),
-      studentId: `STU${String(students.length + 1).padStart(3, '0')}`,
-      createdAt: new Date().toISOString(),
-      isActive: true
+  const addStudent = async (studentData) => {
+    // Delegate to backend; requires email/password/name/rollNumber/className
+    const payload = {
+      email: studentData.email,
+      password: studentData.password,
+      name: studentData.name,
+      rollNumber: studentData.rollNumber,
+      className: studentData.class || studentData.className,
+      section: studentData.section,
     };
-    setStudents(prev => [...prev, newStudent]);
-    logActivity('student', 'created', `Added student: ${newStudent.name}`);
-    return newStudent;
+    const created = await studentService.create(payload);
+    logActivity('student', 'created', `Added student: ${studentData.name}`);
+    await refreshStudents();
+    return created;
   };
 
-  const updateStudent = (id, studentData) => {
-    setStudents(prev => prev.map(student => 
-      student.id === id ? { ...student, ...studentData } : student
-    ));
-    const student = students.find(s => s.id === id);
-    logActivity('student', 'updated', `Updated student: ${student?.name}`);
+  const updateStudent = async (id, studentData) => {
+    await studentService.update(id, {
+      name: studentData.name,
+      className: studentData.class || studentData.className,
+      section: studentData.section,
+    });
+    logActivity('student', 'updated', `Updated student: ${studentData?.name || id}`);
+    await refreshStudents();
   };
 
-  const deleteStudent = (id) => {
-    const student = students.find(s => s.id === id);
-    setStudents(prev => prev.filter(student => student.id !== id));
-    logActivity('student', 'deleted', `Deleted student: ${student?.name}`);
+  const deleteStudent = async (id) => {
+    await studentService.delete(id);
+    logActivity('student', 'deleted', `Deleted student: ${id}`);
+    await refreshStudents();
   };
 
   // Teacher CRUD operations
-  const addTeacher = (teacherData) => {
-    const newTeacher = {
-      ...teacherData,
-      id: Date.now(),
-      teacherId: `TCH${String(teachers.length + 1).padStart(3, '0')}`,
-      createdAt: new Date().toISOString(),
-      isActive: true
-    };
-    setTeachers(prev => [...prev, newTeacher]);
-    logActivity('teacher', 'created', `Added teacher: ${newTeacher.name}`);
-    return newTeacher;
+  const addTeacher = async () => {
+    throw new Error('Teacher creation is managed via backend only.');
   };
 
-  const updateTeacher = (id, teacherData) => {
-    setTeachers(prev => prev.map(teacher => 
-      teacher.id === id ? { ...teacher, ...teacherData } : teacher
-    ));
-    const teacher = teachers.find(t => t.id === id);
-    logActivity('teacher', 'updated', `Updated teacher: ${teacher?.name}`);
+  const updateTeacher = async () => {
+    throw new Error('Teacher updates are managed via backend only.');
   };
 
-  const deleteTeacher = (id) => {
-    const teacher = teachers.find(t => t.id === id);
-    setTeachers(prev => prev.filter(teacher => teacher.id !== id));
-    logActivity('teacher', 'deleted', `Deleted teacher: ${teacher?.name}`);
+  const deleteTeacher = async () => {
+    throw new Error('Teacher deletion is managed via backend only.');
   };
 
   // Subject CRUD operations
-  const addSubject = (subjectData) => {
-    const newSubject = {
-      ...subjectData,
-      id: Date.now(),
-      subjectCode: `SUB${String(subjects.length + 1).padStart(3, '0')}`,
-      createdAt: new Date().toISOString(),
-      isActive: true
+  const addSubject = async (subjectData) => {
+    // Map UI payload to backend schema
+    const payload = {
+      name: subjectData.name,
+      code: subjectData.code,
+      className: subjectData.className,
+      teacher: subjectData.teacherId || subjectData.teacher || null,
+      maxMarks: Number(subjectData.maxMarks) || 100,
     };
-    setSubjects(prev => [...prev, newSubject]);
-    logActivity('subject', 'created', `Added subject: ${newSubject.name}`);
-    return newSubject;
+    await subjectService.create(payload);
+    logActivity('subject', 'created', `Added subject: ${subjectData.name}`);
+    await refreshSubjects();
   };
 
-  const updateSubject = (id, subjectData) => {
-    setSubjects(prev => prev.map(subject => 
-      subject.id === id ? { ...subject, ...subjectData } : subject
-    ));
-    const subject = subjects.find(s => s.id === id);
-    logActivity('subject', 'updated', `Updated subject: ${subject?.name}`);
+  const updateSubject = async (id, subjectData) => {
+    const payload = {
+      name: subjectData.name,
+      className: subjectData.className,
+      // Allow explicit unassign on blank
+      teacher: subjectData.teacherId === '' ? null : ((subjectData.teacherId || subjectData.teacher) ?? null),
+      maxMarks: Number(subjectData.maxMarks) || 100,
+    };
+    await subjectService.update(id, payload);
+    logActivity('subject', 'updated', `Updated subject: ${subjectData?.name || id}`);
+    await refreshSubjects();
   };
 
-  const deleteSubject = (id) => {
-    const subject = subjects.find(s => s.id === id);
-    setSubjects(prev => prev.filter(subject => subject.id !== id));
-    logActivity('subject', 'deleted', `Deleted subject: ${subject?.name}`);
+  const deleteSubject = async (id) => {
+    await subjectService.delete(id);
+    logActivity('subject', 'deleted', `Deleted subject: ${id}`);
+    await refreshSubjects();
   };
 
   // Result operations

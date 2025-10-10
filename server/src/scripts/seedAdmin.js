@@ -10,8 +10,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Load models - adjust paths as needed
-import User from '../models/User.js';
-import Admin from '../models/Admin.js';
+import { User } from '../models/User.js';
+let AdminModel = null;
+try {
+  const mod = await import('../models/Admin.js');
+  AdminModel = mod.default || mod.Admin || null;
+} catch {}
 
 // Initialize dotenv
 dotenv.config();
@@ -47,20 +51,18 @@ async function seedAdmin() {
     const adminUser = new User({
       name: adminCredentials.name,
       email: adminCredentials.email,
-      password: hashedPassword,
+      passwordHash: hashedPassword,
       role: adminCredentials.role
     });
 
     // Save admin user
     const savedUser = await adminUser.save();
 
-    // Create admin profile
-    const adminProfile = new Admin({
-      userId: savedUser._id
-    });
-
-    // Save admin profile
-    await adminProfile.save();
+    // Optionally create admin profile if model exists
+    if (AdminModel) {
+      const adminProfile = new AdminModel({ userId: savedUser._id });
+      await adminProfile.save();
+    }
 
     console.log('Admin user created successfully');
     console.log('Email:', adminCredentials.email);

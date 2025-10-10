@@ -110,7 +110,7 @@ function TeacherDashboard() {
           <div className="card text-center">
             <div className="card-body">
               <h5 className="card-title text-info">Subjects</h5>
-              <h2 className="text-info">{user?.subjects?.length || 0}</h2>
+              <h2 className="text-info">{(user?.subjects || []).length}</h2>
             </div>
           </div>
         </div>

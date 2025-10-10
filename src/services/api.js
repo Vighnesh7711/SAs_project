@@ -11,6 +11,18 @@ const axiosInstance = axios.create({
   withCredentials: true,
 });
 
+// Attach Authorization header from localStorage token
+axiosInstance.interceptors.request.use((config) => {
+  try {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers = config.headers || {};
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {}
+  return config;
+});
+
 // Response interceptor for error handling
 axiosInstance.interceptors.response.use(
   (response) => response.data,
@@ -51,7 +63,8 @@ export async function checkHealth() {
 export const authService = {
   login: (credentials) => api.post('/auth/login', credentials),
   register: (userData) => api.post('/auth/register', userData),
-  logout: () => api.post('/auth/logout'),
+  // No server logout route; clear client state only
+  logout: async () => Promise.resolve({ success: true }),
   getCurrentUser: () => api.get('/auth/me'),
   refreshToken: (refreshToken) => api.post('/auth/refresh-token', { refreshToken }),
   resetPassword: (email) => api.post('/auth/reset-password', { email })

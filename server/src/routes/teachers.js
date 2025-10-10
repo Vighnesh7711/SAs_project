@@ -15,7 +15,7 @@ teachersRouter.get('/', requireAuth, requireRole(['admin', 'teacher']), async (r
       email: t.user?.email || '',
       employeeId: t.employeeId,
       subjects: t.subjects || [],
-      classes: t.classes || []
+      classes: Array.isArray(t.classes) ? t.classes.map((c) => c.className || '').filter(Boolean) : []
     }));
 
     res.json(mapped);

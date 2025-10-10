@@ -6,7 +6,8 @@ function TeacherClasses() {
   const { user } = useAuth();
   const { classes, getClassStudents } = useData();
 
-  const assignedClasses = classes.filter(c => (user?.classes || []).includes(c.name));
+  const teacherClassNames = (user?.classes || []).map((c) => typeof c === 'string' ? c : (c.className || c.name)).filter(Boolean);
+  const assignedClasses = classes.filter(c => teacherClassNames.includes(c.name));
 
   return (
     <div className="card">

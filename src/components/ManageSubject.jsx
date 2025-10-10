@@ -3,13 +3,14 @@ import { useData } from "../contexts/DataContext";
 
 function ManageSubjects() {
   const { subjects, teachers, classes, addSubject, updateSubject, deleteSubject, exportToCSV, importFromCSV } = useData();
-  const [form, setForm] = useState({ name: "", subjectCode: "", teacherId: "", class: "", credits: 3, maxMarks: 100 });
+  const [form, setForm] = useState({ name: "", code: "", teacherId: "", className: "", maxMarks: 100 });
   const [editingId, setEditingId] = useState(null);
   const [query, setQuery] = useState("");
   const [csvText, setCsvText] = useState("");
 
   const filtered = useMemo(() => subjects.filter(s => {
-    const matchQuery = query.trim() === "" || (s.name + " " + s.subjectCode).toLowerCase().includes(query.toLowerCase());
+    const code = s.code || s.subjectCode || '';
+    const matchQuery = query.trim() === "" || (s.name + " " + code).toLowerCase().includes(query.toLowerCase());
     return matchQuery;
   }), [subjects, query]);
 
@@ -17,19 +18,19 @@ function ManageSubjects() {
 
   const onSubmit = (e) => {
     e.preventDefault();
-    const payload = { ...form, teacherId: form.teacherId ? Number(form.teacherId) : undefined, credits: Number(form.credits), maxMarks: Number(form.maxMarks) };
+    const payload = { ...form };
     if (editingId) {
       updateSubject(editingId, payload);
       setEditingId(null);
     } else {
       addSubject(payload);
     }
-    setForm({ name: "", subjectCode: "", teacherId: "", class: "", credits: 3, maxMarks: 100 });
+    setForm({ name: "", code: "", teacherId: "", className: "", maxMarks: 100 });
   };
 
   const onEdit = (s) => {
     setEditingId(s.id);
-    setForm({ name: s.name || "", subjectCode: s.subjectCode || "", teacherId: s.teacherId || "", class: s.class || "", credits: s.credits || 3, maxMarks: s.maxMarks || 100 });
+    setForm({ name: s.name || "", code: s.code || s.subjectCode || "", teacherId: s.teacher?._id || s.teacherId || s.teacher || "", className: s.className || s.class || "", maxMarks: s.maxMarks || 100 });
   };
 
   const handleExport = () => exportToCSV(filtered, "subjects.csv");
@@ -47,7 +48,7 @@ function ManageSubjects() {
       <form onSubmit={onSubmit} className="card mb-3 p-3">
         <div className="row g-2">
           <div className="col-md-3"><input className="form-control" name="name" placeholder="Subject Name" value={form.name} onChange={handleChange} required /></div>
-          <div className="col-md-2"><input className="form-control" name="subjectCode" placeholder="Code" value={form.subjectCode} onChange={handleChange} required /></div>
+          <div className="col-md-2"><input className="form-control" name="code" placeholder="Code" value={form.code} onChange={handleChange} required /></div>
           <div className="col-md-3">
             <select className="form-select" name="teacherId" value={form.teacherId} onChange={handleChange}>
               <option value="">Assign Teacher</option>
@@ -55,13 +56,12 @@ function ManageSubjects() {
             </select>
           </div>
           <div className="col-md-2">
-            <select className="form-select" name="class" value={form.class} onChange={handleChange}>
+            <select className="form-select" name="className" value={form.className} onChange={handleChange}>
               <option value="">Assign Class</option>
               {classes.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
             </select>
           </div>
-          <div className="col-md-1"><input className="form-control" name="credits" type="number" placeholder="Cr" value={form.credits} onChange={handleChange} /></div>
-          <div className="col-md-1"><input className="form-control" name="maxMarks" type="number" placeholder="Max" value={form.maxMarks} onChange={handleChange} /></div>
+          <div className="col-md-2"><input className="form-control" name="maxMarks" type="number" placeholder="Max" value={form.maxMarks} onChange={handleChange} /></div>
           <div className="col-md-12 d-flex justify-content-end"><button className="btn btn-primary" type="submit">{editingId ? 'Update' : 'Add'}</button></div>
         </div>
       </form>
@@ -80,21 +80,19 @@ function ManageSubjects() {
                   <th>Name</th>
                   <th>Class</th>
                   <th>Teacher</th>
-                  <th>Credits</th>
                   <th>Max</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map(s => {
-                  const teacher = teachers.find(t => t.id === s.teacherId);
+                  const teacherName = s.teacher?.user?.name || s.teacher?.name || teachers.find(t => t.id === (s.teacher?._id || s.teacher || s.teacherId))?.name || '-';
                   return (
                     <tr key={s.id}>
-                      <td>{s.subjectCode}</td>
+                      <td>{s.code || s.subjectCode}</td>
                       <td>{s.name}</td>
-                      <td>{s.class}</td>
-                      <td>{teacher?.name || '-'}</td>
-                      <td>{s.credits}</td>
+                      <td>{s.className || s.class}</td>
+                      <td>{teacherName}</td>
                       <td>{s.maxMarks}</td>
                       <td>
                         <div className="btn-group btn-group-sm">
