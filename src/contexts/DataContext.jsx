@@ -28,236 +28,55 @@ export const DataProvider = ({ children }) => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        
-        // Fetch students
-        const studentsData = await studentService.getAll();
-        setStudents(studentsData);
-        
+
+        // Fetch students - request a large limit so we get all students in one call
+        const studentsData = await studentService.getAll({ limit: 10000 });
+        // server returns { students, pagination } or an array
+        const studentsArray = Array.isArray(studentsData) ? studentsData : (studentsData?.students || []);
+        // Normalize server student objects to the shape used by the UI
+        const normalizedStudents = studentsArray.map(s => ({
+          id: s._id || s.id,
+          studentId: s.rollNumber ? String(s.rollNumber) : (s._id ? String(s._id) : ''),
+          name: s.user?.name || s.name || '',
+          email: s.user?.email || s.email || '',
+          class: s.className || s.class || '',
+          rollNumber: s.rollNumber || '',
+          dateOfBirth: s.dateOfBirth || s.dob || '',
+          phone: s.user?.phoneNumber || s.phone || '',
+          address: s.user?.address || s.address || '',
+          parentName: s.parentName || '',
+          parentPhone: s.parentPhone || '',
+          isActive: s.isActive !== undefined ? s.isActive : (s.user?.isActive ?? true),
+          createdAt: s.createdAt || s.createdAt || ''
+        }));
+        setStudents(normalizedStudents);
+
         // Fetch subjects
         const subjectsData = await subjectService.getAll();
-        setSubjects(subjectsData);
-        
+        const subjectsArray = Array.isArray(subjectsData) ? subjectsData : (subjectsData?.subjects || []);
+        setSubjects(subjectsArray);
+
         // Fetch results
         const resultsData = await resultService.getAll();
-        setResults(resultsData);
-        
+        const resultsArray = Array.isArray(resultsData) ? resultsData : (resultsData?.results || []);
+        setResults(resultsArray);
+
         setLoading(false);
       } catch (err) {
         console.error("Error fetching data:", err);
-        setError("Failed to load data from server. Please try again later.");
+        setError("Failed to load data from server. Ensure the backend is running and you are authenticated with an admin/teacher account.");
         setLoading(false);
+
+        // Do not populate mock data — prefer showing empty lists so UI reflects the DB state only
+        setStudents([]);
+        setTeachers([]);
+        setSubjects([]);
+        setClasses([]);
+        setResults([]);
       }
     };
-    
+
     fetchData();
-    // Fallback mock data in case API fails
-    const initialStudents = [
-      {
-        _id: '1',
-        studentId: 'STU001',
-        name: 'Alice Johnson',
-        email: 'alice@school.com',
-        class: 'Grade 10A',
-        rollNumber: '001',
-        dateOfBirth: '2005-03-15',
-        phone: '+1234567890',
-        address: '123 Main St, City',
-        parentName: 'John Johnson',
-        parentPhone: '+1234567891',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        studentId: 'STU002',
-        name: 'Bob Brown',
-        email: 'bob@school.com',
-        class: 'Grade 10B',
-        rollNumber: '002',
-        dateOfBirth: '2005-07-22',
-        phone: '+1234567892',
-        address: '456 Oak Ave, City',
-        parentName: 'Jane Brown',
-        parentPhone: '+1234567893',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 3,
-        studentId: 'STU003',
-        name: 'Charlie Davis',
-        email: 'charlie@school.com',
-        class: 'Grade 10A',
-        rollNumber: '003',
-        dateOfBirth: '2005-11-08',
-        phone: '+1234567894',
-        address: '789 Pine St, City',
-        parentName: 'Mike Davis',
-        parentPhone: '+1234567895',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    const initialTeachers = [
-      {
-        id: 1,
-        teacherId: 'TCH001',
-        name: 'John Smith',
-        email: 'john@school.com',
-        phone: '+1234567800',
-        address: '100 Teacher St, City',
-        subjects: ['Mathematics', 'Physics'],
-        classes: ['Grade 10A', 'Grade 10B'],
-        qualification: 'M.Sc Mathematics',
-        experience: '5 years',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        teacherId: 'TCH002',
-        name: 'Sarah Wilson',
-        email: 'sarah@school.com',
-        phone: '+1234567801',
-        address: '200 Teacher Ave, City',
-        subjects: ['English', 'History'],
-        classes: ['Grade 10A', 'Grade 10B'],
-        qualification: 'M.A English Literature',
-        experience: '7 years',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 3,
-        teacherId: 'TCH003',
-        name: 'Mike Johnson',
-        email: 'mike@school.com',
-        phone: '+1234567802',
-        address: '300 Teacher Blvd, City',
-        subjects: ['Chemistry', 'Biology'],
-        classes: ['Grade 10A', 'Grade 10B'],
-        qualification: 'M.Sc Chemistry',
-        experience: '4 years',
-        isActive: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    const initialSubjects = [
-      {
-        id: 1,
-        subjectCode: 'MATH101',
-        name: 'Mathematics',
-        description: 'Advanced Mathematics',
-        credits: 4,
-        teacherId: 1,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        subjectCode: 'PHY101',
-        name: 'Physics',
-        description: 'Physics Fundamentals',
-        credits: 3,
-        teacherId: 1,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 3,
-        subjectCode: 'ENG101',
-        name: 'English',
-        description: 'English Literature',
-        credits: 3,
-        teacherId: 2,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 4,
-        subjectCode: 'HIST101',
-        name: 'History',
-        description: 'World History',
-        credits: 2,
-        teacherId: 2,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 5,
-        subjectCode: 'CHEM101',
-        name: 'Chemistry',
-        description: 'General Chemistry',
-        credits: 3,
-        teacherId: 3,
-        class: 'Grade 10A',
-        maxMarks: 100,
-        isActive: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    const initialClasses = [
-      { id: 1, name: 'Grade 10A', description: 'Grade 10 Section A', capacity: 30 },
-      { id: 2, name: 'Grade 10B', description: 'Grade 10 Section B', capacity: 30 },
-      { id: 3, name: 'Grade 11A', description: 'Grade 11 Section A', capacity: 30 },
-      { id: 4, name: 'Grade 11B', description: 'Grade 11 Section B', capacity: 30 }
-    ];
-
-    const initialResults = [
-      {
-        id: 1,
-        studentId: 1,
-        subjectId: 1,
-        examType: 'Midterm',
-        marksObtained: 85,
-        maxMarks: 100,
-        grade: 'A',
-        semester: 'Fall 2024',
-        isPublished: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 2,
-        studentId: 1,
-        subjectId: 2,
-        examType: 'Midterm',
-        marksObtained: 78,
-        maxMarks: 100,
-        grade: 'B+',
-        semester: 'Fall 2024',
-        isPublished: true,
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: 3,
-        studentId: 2,
-        subjectId: 1,
-        examType: 'Midterm',
-        marksObtained: 92,
-        maxMarks: 100,
-        grade: 'A+',
-        semester: 'Fall 2024',
-        isPublished: true,
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    setStudents(initialStudents);
-    setTeachers(initialTeachers);
-    setSubjects(initialSubjects);
-    setClasses(initialClasses);
-    setResults(initialResults);
   }, []);
 
   // Student CRUD operations

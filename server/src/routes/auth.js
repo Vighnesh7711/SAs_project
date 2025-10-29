@@ -1,5 +1,14 @@
 import { Router } from 'express';
-import { login, register, refreshToken, getCurrentUser, resetPassword } from '../controllers/authController.js';
+import { 
+  login, 
+  register, 
+  refreshToken, 
+  getCurrentUser, 
+  resetPassword,
+  logout,
+  changePassword,
+  updateProfile
+} from '../controllers/authController.js';
 import { requireAuth } from '../middlewares/auth.js';
 
 export const authRouter = Router();
@@ -12,6 +21,9 @@ authRouter.post('/reset-password', resetPassword);
 
 // Protected routes
 authRouter.get('/me', requireAuth, getCurrentUser);
+authRouter.post('/logout', requireAuth, logout);
+authRouter.post('/change-password', requireAuth, changePassword);
+authRouter.put('/profile', requireAuth, updateProfile);
 
 
 

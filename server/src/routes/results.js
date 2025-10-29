@@ -1,115 +1,46 @@
-import express from 'express';
-import { Result } from '../models/Result.js';
-import { Student } from '../models/Student.js';
-import { Subject } from '../models/Subject.js';
+import { Router } from 'express';
+import {
+  enterMarks,
+  updateMarks,
+  submitResults,
+  verifyResults,
+  publishResults,
+  listResults,
+  getResult,
+  bulkUploadResults,
+  getClassStatistics
+} from '../controllers/resultController.js';
+import { requireAuth, requireRole, requirePermission } from '../middlewares/auth.js';
 
-export const resultsRouter = express.Router();
+export const resultsRouter = Router();
 
-// Get all results
-resultsRouter.get('/', async (req, res) => {
-  try {
-    const results = await Result.find()
-      .populate('student')
-      .populate('subject')
-      .sort({ createdAt: -1 });
-    res.json(results);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
+// All routes require authentication
+resultsRouter.use(requireAuth);
 
-// Get results by student ID
-resultsRouter.get('/student/:studentId', async (req, res) => {
-  try {
-    const student = await Student.findOne({ rollNumber: req.params.studentId });
-    if (!student) {
-      return res.status(404).json({ message: 'Student not found' });
-    }
-    
-    const results = await Result.find({ student: student._id })
-      .populate('subject')
-      .sort({ createdAt: -1 });
-    res.json(results);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
+// Public routes (for students to view their own results)
+resultsRouter.get('/my-results', requireRole(['student']), async (req, res, next) => {
+  // This will be handled by the student controller
+  req.params.id = req.user.sub; // Use current user's ID
+  next();
+}, listResults);
 
-// Create a new result
-resultsRouter.post('/', async (req, res) => {
-  try {
-    const { studentId, subjectId, marks, examType, academicYear, semester } = req.body;
-    
-    // Validate student and subject exist
-    const student = await Student.findById(studentId);
-    const subject = await Subject.findById(subjectId);
-    
-    if (!student || !subject) {
-      return res.status(404).json({ 
-        message: !student ? 'Student not found' : 'Subject not found' 
-      });
-    }
-    
-    // Check if result already exists
-    const existingResult = await Result.findOne({
-      student: studentId,
-      subject: subjectId,
-      examType,
-      semester
-    });
-    
-    if (existingResult) {
-      return res.status(400).json({ message: 'Result already exists for this student, subject, exam type and semester' });
-    }
-    
-    const result = new Result({
-      student: studentId,
-      subject: subjectId,
-      marks,
-      examType,
-      academicYear,
-      semester
-    });
-    
-    const savedResult = await result.save();
-    res.status(201).json(savedResult);
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  }
-});
+// Teacher routes
+resultsRouter.use(requireRole(['teacher', 'admin']));
 
-// Update a result
-resultsRouter.put('/:id', async (req, res) => {
-  try {
-    const { marks, examType, academicYear, semester } = req.body;
-    
-    const updatedResult = await Result.findByIdAndUpdate(
-      req.params.id,
-      { marks, examType, academicYear, semester },
-      { new: true, runValidators: true }
-    );
-    
-    if (!updatedResult) {
-      return res.status(404).json({ message: 'Result not found' });
-    }
-    
-    res.json(updatedResult);
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  }
-});
+// Mark entry and management
+resultsRouter.post('/enter-marks', requirePermission('canEnterMarks'), enterMarks);
+resultsRouter.put('/:id/update-marks', requirePermission('canModifyMarks'), updateMarks);
+resultsRouter.post('/submit', submitResults);
+resultsRouter.post('/bulk-upload', requirePermission('canEnterMarks'), bulkUploadResults);
 
-// Delete a result
-resultsRouter.delete('/:id', async (req, res) => {
-  try {
-    const result = await Result.findByIdAndDelete(req.params.id);
-    
-    if (!result) {
-      return res.status(404).json({ message: 'Result not found' });
-    }
-    
-    res.json({ message: 'Result deleted successfully' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
+// Admin routes
+resultsRouter.use(requireRole(['admin']));
+
+// Result verification and publishing
+resultsRouter.post('/verify', verifyResults);
+resultsRouter.post('/publish', publishResults);
+
+// General result management
+resultsRouter.get('/', listResults);
+resultsRouter.get('/:id', getResult);
+resultsRouter.get('/class-statistics/:subjectId/:semesterId', getClassStatistics);

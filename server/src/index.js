@@ -2,13 +2,35 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
+import compression from 'compression';
+import mongoSanitize from 'express-mongo-sanitize';
 import { loadConfig } from './lib/config.js';
 import { connectToDatabase } from './lib/mongoose.js';
+import { 
+  generalLimiter, 
+  authLimiter, 
+  apiLimiter,
+  roleBasedLimiter 
+} from './middlewares/rateLimiting.js';
+import { 
+  securityHeaders, 
+  sanitizeRequest, 
+  sqlInjectionProtection,
+  noSqlInjectionProtection,
+  requestLogger,
+  errorHandler,
+  notFoundHandler
+} from './middlewares/security.js';
 import { healthRouter } from './routes/health.js';
 import { authRouter } from './routes/auth.js';
 import { studentsRouter } from './routes/students.js';
+import { teachersRouter } from './routes/teachers.js';
 import { resultsRouter } from './routes/results.js';
 import { subjectsRouter } from './routes/subjects.js';
+import { departmentsRouter } from './routes/departments.js';
+import { academicRouter } from './routes/academic.js';
+import { notificationsRouter } from './routes/notifications.js';
+import { auditRouter } from './routes/audit.js';
 import { profilesRouter } from './routes/profiles.js';
 
 async function bootstrap() {
@@ -18,20 +40,38 @@ async function bootstrap() {
 
   const app = express();
 
-  // Security and standard middleware
-  app.use(helmet());
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  // Trust proxy for accurate IP addresses
+  app.set('trust proxy', 1);
+
+  // Security middleware
+  app.use(securityHeaders);
+  app.use(compression());
+  app.use(mongoSanitize());
+  
+  // Request parsing and sanitization
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(sanitizeRequest);
+  
+  // Injection protection
+  app.use(sqlInjectionProtection);
+  app.use(noSqlInjectionProtection);
 
   // Logging
   if (config.nodeEnv !== 'test') {
-    app.use(morgan('dev'));
+    app.use(morgan('combined'));
+    app.use(requestLogger);
   }
 
   // CORS
   const allowedOrigins = new Set(
     (config.allowedOrigins || '').split(',').map((s) => s.trim()).filter(Boolean)
   );
+  // During local development, ensure common dev origins are allowed (Vite default ports)
+  if (config.nodeEnv === 'development') {
+    allowedOrigins.add('http://localhost:5173');
+    allowedOrigins.add('http://localhost:5174');
+  }
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -45,33 +85,40 @@ async function bootstrap() {
     })
   );
 
+  // Rate limiting
+  app.use(generalLimiter);
+  
+  // Routes with specific rate limiting
+  app.use('/api/auth', authLimiter);
+  app.use('/api', apiLimiter);
+  
+  // Apply role-based rate limiting to protected routes
+  app.use('/api/students', roleBasedLimiter);
+  app.use('/api/teachers', roleBasedLimiter);
+  app.use('/api/results', roleBasedLimiter);
+  app.use('/api/subjects', roleBasedLimiter);
+  app.use('/api/departments', roleBasedLimiter);
+  app.use('/api/academic', roleBasedLimiter);
+  app.use('/api/notifications', roleBasedLimiter);
+  app.use('/api/audit', roleBasedLimiter);
+  app.use('/api/profiles', roleBasedLimiter);
+
   // Routes
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/students', studentsRouter);
+  app.use('/api/teachers', teachersRouter);
   app.use('/api/results', resultsRouter);
   app.use('/api/subjects', subjectsRouter);
+  app.use('/api/departments', departmentsRouter);
+  app.use('/api/academic', academicRouter);
+  app.use('/api/notifications', notificationsRouter);
+  app.use('/api/audit', auditRouter);
   app.use('/api/profiles', profilesRouter);
 
-  // Not found handler
-  app.use((req, res) => {
-    res.status(404).json({ message: 'Not Found' });
-  });
-
-  // Error handler
-  // eslint-disable-next-line no-unused-vars
-  app.use((err, req, res, next) => {
-    console.error('Server error:', err);
-    const status = err.status || 500;
-    const message = err.message || 'Internal Server Error';
-    
-    // Send a structured error response
-    res.status(status).json({ 
-      message,
-      status,
-      timestamp: new Date().toISOString()
-    });
-  });
+  // Error handling
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   app.listen(config.port, () => {
     // eslint-disable-next-line no-console

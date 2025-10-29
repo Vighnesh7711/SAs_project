@@ -10,8 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Load models - adjust paths as needed
-import User from '../models/User.js';
-import Admin from '../models/Admin.js';
+import { User } from '../models/User.js';
 
 // Initialize dotenv
 dotenv.config();
@@ -40,31 +39,26 @@ async function seedAdmin() {
     }
 
     // Hash password
-    const salt = await bcrypt.genSalt(10);
+    const salt = await bcrypt.genSalt(12);
     const hashedPassword = await bcrypt.hash(adminCredentials.password, salt);
 
     // Create admin user
     const adminUser = new User({
       name: adminCredentials.name,
       email: adminCredentials.email,
-      password: hashedPassword,
-      role: adminCredentials.role
+      passwordHash: hashedPassword,
+      role: adminCredentials.role,
+      isActive: true,
+      isEmailVerified: true
     });
 
     // Save admin user
     const savedUser = await adminUser.save();
 
-    // Create admin profile
-    const adminProfile = new Admin({
-      userId: savedUser._id
-    });
-
-    // Save admin profile
-    await adminProfile.save();
-
     console.log('Admin user created successfully');
     console.log('Email:', adminCredentials.email);
     console.log('Password:', adminCredentials.password);
+    console.log('User ID:', savedUser._id);
 
     // Close MongoDB connection
     await mongoose.connection.close();
