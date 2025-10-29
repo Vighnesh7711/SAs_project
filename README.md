@@ -34,4 +34,4 @@ npm run dev
 
 ## Providing MongoDB credentials
 
-When ready, provide your MongoDB connection string and place it in `server/.env` as `MONGODB_URI`.
+When ready, provide your MongoDB connection string and place it in `server/.env` as `MONGODB_URI`.https://drive.google.com/drive/folders/17m7w7-qD-OGWOyDj1f3x6P4BXM0tISMB

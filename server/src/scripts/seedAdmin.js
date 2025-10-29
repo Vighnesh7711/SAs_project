@@ -11,6 +11,14 @@ const __dirname = dirname(__filename);
 
 // Load models - adjust paths as needed
 import { User } from '../models/User.js';
+<<<<<<< HEAD
+=======
+let AdminModel = null;
+try {
+  const mod = await import('../models/Admin.js');
+  AdminModel = mod.default || mod.Admin || null;
+} catch {}
+>>>>>>> 51d91c04372a1fce309bd38cfea4ecf51ee3cb10
 
 // Initialize dotenv
 dotenv.config();
@@ -47,14 +55,27 @@ async function seedAdmin() {
       name: adminCredentials.name,
       email: adminCredentials.email,
       passwordHash: hashedPassword,
+<<<<<<< HEAD
       role: adminCredentials.role,
       isActive: true,
       isEmailVerified: true
+=======
+      role: adminCredentials.role
+>>>>>>> 51d91c04372a1fce309bd38cfea4ecf51ee3cb10
     });
 
     // Save admin user
     const savedUser = await adminUser.save();
 
+<<<<<<< HEAD
+=======
+    // Optionally create admin profile if model exists
+    if (AdminModel) {
+      const adminProfile = new AdminModel({ userId: savedUser._id });
+      await adminProfile.save();
+    }
+
+>>>>>>> 51d91c04372a1fce309bd38cfea4ecf51ee3cb10
     console.log('Admin user created successfully');
     console.log('Email:', adminCredentials.email);
     console.log('Password:', adminCredentials.password);

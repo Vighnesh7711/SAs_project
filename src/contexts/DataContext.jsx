@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { studentService, resultService, subjectService } from '../services/api';
+import { studentService, resultService, subjectService, teacherService } from '../services/api';
 
 const DataContext = createContext();
 
@@ -28,6 +28,7 @@ export const DataProvider = ({ children }) => {
     const fetchData = async () => {
       try {
         setLoading(true);
+<<<<<<< HEAD
 
         // Fetch students - request a large limit so we get all students in one call
         const studentsData = await studentService.getAll({ limit: 10000 });
@@ -37,10 +38,18 @@ export const DataProvider = ({ children }) => {
         const normalizedStudents = studentsArray.map(s => ({
           id: s._id || s.id,
           studentId: s.rollNumber ? String(s.rollNumber) : (s._id ? String(s._id) : ''),
+=======
+        // Fetch students and normalize for UI
+        const studentsResponse = await studentService.getAll();
+        const normalizedStudents = (studentsResponse || []).map((s) => ({
+          id: s._id || s.id,
+          studentId: s.studentId || s.rollNumber || '',
+>>>>>>> 51d91c04372a1fce309bd38cfea4ecf51ee3cb10
           name: s.user?.name || s.name || '',
           email: s.user?.email || s.email || '',
           class: s.className || s.class || '',
           rollNumber: s.rollNumber || '',
+<<<<<<< HEAD
           dateOfBirth: s.dateOfBirth || s.dob || '',
           phone: s.user?.phoneNumber || s.phone || '',
           address: s.user?.address || s.address || '',
@@ -60,6 +69,29 @@ export const DataProvider = ({ children }) => {
         const resultsData = await resultService.getAll();
         const resultsArray = Array.isArray(resultsData) ? resultsData : (resultsData?.results || []);
         setResults(resultsArray);
+=======
+          isActive: s.isActive !== false,
+          createdAt: s.createdAt || undefined,
+        }));
+        setStudents(normalizedStudents);
+
+        // Derive classes from students
+        const classSet = new Set(normalizedStudents.map((s) => s.class).filter(Boolean));
+        const derivedClasses = Array.from(classSet).map((name) => ({ id: name, name }));
+        setClasses(derivedClasses);
+
+        // Fetch subjects (pass-through)
+        const subjectsResponse = await subjectService.getAll();
+        setSubjects(subjectsResponse || []);
+
+        // Fetch teachers (already mapped in API route)
+        const teachersResponse = await teacherService.getAll();
+        setTeachers(teachersResponse || []);
+
+        // Fetch results (pass-through)
+        const resultsResponse = await resultService.getAll();
+        setResults(resultsResponse || []);
+>>>>>>> 51d91c04372a1fce309bd38cfea4ecf51ee3cb10
 
         setLoading(false);
       } catch (err) {
@@ -79,88 +111,108 @@ export const DataProvider = ({ children }) => {
     fetchData();
   }, []);
 
+  // Helpers to refresh from backend after mutations
+  const refreshStudents = async () => {
+    const studentsResponse = await studentService.getAll();
+    const normalizedStudents = (studentsResponse || []).map((s) => ({
+      id: s._id || s.id,
+      studentId: s.studentId || s.rollNumber || '',
+      name: s.user?.name || s.name || '',
+      email: s.user?.email || s.email || '',
+      class: s.className || s.class || '',
+      rollNumber: s.rollNumber || '',
+      isActive: s.isActive !== false,
+      createdAt: s.createdAt || undefined,
+    }));
+    setStudents(normalizedStudents);
+    const classSet = new Set(normalizedStudents.map((s) => s.class).filter(Boolean));
+    const derivedClasses = Array.from(classSet).map((name) => ({ id: name, name }));
+    setClasses(derivedClasses);
+  };
+
+  const refreshSubjects = async () => {
+    const subjectsResponse = await subjectService.getAll();
+    setSubjects(subjectsResponse || []);
+  };
+
   // Student CRUD operations
-  const addStudent = (studentData) => {
-    const newStudent = {
-      ...studentData,
-      id: Date.now(),
-      studentId: `STU${String(students.length + 1).padStart(3, '0')}`,
-      createdAt: new Date().toISOString(),
-      isActive: true
+  const addStudent = async (studentData) => {
+    // Delegate to backend; requires email/password/name/rollNumber/className
+    const payload = {
+      email: studentData.email,
+      password: studentData.password,
+      name: studentData.name,
+      rollNumber: studentData.rollNumber,
+      className: studentData.class || studentData.className,
+      section: studentData.section,
     };
-    setStudents(prev => [...prev, newStudent]);
-    logActivity('student', 'created', `Added student: ${newStudent.name}`);
-    return newStudent;
+    const created = await studentService.create(payload);
+    logActivity('student', 'created', `Added student: ${studentData.name}`);
+    await refreshStudents();
+    return created;
   };
 
-  const updateStudent = (id, studentData) => {
-    setStudents(prev => prev.map(student => 
-      student.id === id ? { ...student, ...studentData } : student
-    ));
-    const student = students.find(s => s.id === id);
-    logActivity('student', 'updated', `Updated student: ${student?.name}`);
+  const updateStudent = async (id, studentData) => {
+    await studentService.update(id, {
+      name: studentData.name,
+      className: studentData.class || studentData.className,
+      section: studentData.section,
+    });
+    logActivity('student', 'updated', `Updated student: ${studentData?.name || id}`);
+    await refreshStudents();
   };
 
-  const deleteStudent = (id) => {
-    const student = students.find(s => s.id === id);
-    setStudents(prev => prev.filter(student => student.id !== id));
-    logActivity('student', 'deleted', `Deleted student: ${student?.name}`);
+  const deleteStudent = async (id) => {
+    await studentService.delete(id);
+    logActivity('student', 'deleted', `Deleted student: ${id}`);
+    await refreshStudents();
   };
 
   // Teacher CRUD operations
-  const addTeacher = (teacherData) => {
-    const newTeacher = {
-      ...teacherData,
-      id: Date.now(),
-      teacherId: `TCH${String(teachers.length + 1).padStart(3, '0')}`,
-      createdAt: new Date().toISOString(),
-      isActive: true
-    };
-    setTeachers(prev => [...prev, newTeacher]);
-    logActivity('teacher', 'created', `Added teacher: ${newTeacher.name}`);
-    return newTeacher;
+  const addTeacher = async () => {
+    throw new Error('Teacher creation is managed via backend only.');
   };
 
-  const updateTeacher = (id, teacherData) => {
-    setTeachers(prev => prev.map(teacher => 
-      teacher.id === id ? { ...teacher, ...teacherData } : teacher
-    ));
-    const teacher = teachers.find(t => t.id === id);
-    logActivity('teacher', 'updated', `Updated teacher: ${teacher?.name}`);
+  const updateTeacher = async () => {
+    throw new Error('Teacher updates are managed via backend only.');
   };
 
-  const deleteTeacher = (id) => {
-    const teacher = teachers.find(t => t.id === id);
-    setTeachers(prev => prev.filter(teacher => teacher.id !== id));
-    logActivity('teacher', 'deleted', `Deleted teacher: ${teacher?.name}`);
+  const deleteTeacher = async () => {
+    throw new Error('Teacher deletion is managed via backend only.');
   };
 
   // Subject CRUD operations
-  const addSubject = (subjectData) => {
-    const newSubject = {
-      ...subjectData,
-      id: Date.now(),
-      subjectCode: `SUB${String(subjects.length + 1).padStart(3, '0')}`,
-      createdAt: new Date().toISOString(),
-      isActive: true
+  const addSubject = async (subjectData) => {
+    // Map UI payload to backend schema
+    const payload = {
+      name: subjectData.name,
+      code: subjectData.code,
+      className: subjectData.className,
+      teacher: subjectData.teacherId || subjectData.teacher || null,
+      maxMarks: Number(subjectData.maxMarks) || 100,
     };
-    setSubjects(prev => [...prev, newSubject]);
-    logActivity('subject', 'created', `Added subject: ${newSubject.name}`);
-    return newSubject;
+    await subjectService.create(payload);
+    logActivity('subject', 'created', `Added subject: ${subjectData.name}`);
+    await refreshSubjects();
   };
 
-  const updateSubject = (id, subjectData) => {
-    setSubjects(prev => prev.map(subject => 
-      subject.id === id ? { ...subject, ...subjectData } : subject
-    ));
-    const subject = subjects.find(s => s.id === id);
-    logActivity('subject', 'updated', `Updated subject: ${subject?.name}`);
+  const updateSubject = async (id, subjectData) => {
+    const payload = {
+      name: subjectData.name,
+      className: subjectData.className,
+      // Allow explicit unassign on blank
+      teacher: subjectData.teacherId === '' ? null : ((subjectData.teacherId || subjectData.teacher) ?? null),
+      maxMarks: Number(subjectData.maxMarks) || 100,
+    };
+    await subjectService.update(id, payload);
+    logActivity('subject', 'updated', `Updated subject: ${subjectData?.name || id}`);
+    await refreshSubjects();
   };
 
-  const deleteSubject = (id) => {
-    const subject = subjects.find(s => s.id === id);
-    setSubjects(prev => prev.filter(subject => subject.id !== id));
-    logActivity('subject', 'deleted', `Deleted subject: ${subject?.name}`);
+  const deleteSubject = async (id) => {
+    await subjectService.delete(id);
+    logActivity('subject', 'deleted', `Deleted subject: ${id}`);
+    await refreshSubjects();
   };
 
   // Result operations

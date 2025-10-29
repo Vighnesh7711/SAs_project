@@ -27,10 +27,14 @@ import { studentsRouter } from './routes/students.js';
 import { teachersRouter } from './routes/teachers.js';
 import { resultsRouter } from './routes/results.js';
 import { subjectsRouter } from './routes/subjects.js';
+<<<<<<< HEAD
 import { departmentsRouter } from './routes/departments.js';
 import { academicRouter } from './routes/academic.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { auditRouter } from './routes/audit.js';
+=======
+import { teachersRouter } from './routes/teachers.js';
+>>>>>>> 51d91c04372a1fce309bd38cfea4ecf51ee3cb10
 import { profilesRouter } from './routes/profiles.js';
 
 async function bootstrap() {
@@ -110,10 +114,14 @@ async function bootstrap() {
   app.use('/api/teachers', teachersRouter);
   app.use('/api/results', resultsRouter);
   app.use('/api/subjects', subjectsRouter);
+<<<<<<< HEAD
   app.use('/api/departments', departmentsRouter);
   app.use('/api/academic', academicRouter);
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/audit', auditRouter);
+=======
+  app.use('/api/teachers', teachersRouter);
+>>>>>>> 51d91c04372a1fce309bd38cfea4ecf51ee3cb10
   app.use('/api/profiles', profilesRouter);
 
   // Error handling
